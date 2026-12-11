@@ -1,0 +1,2 @@
+# Variable layer height
+layers.resolve uses explicit RECOVERY_CHECKPOINT Z values. Thickness is the difference between adjacent consecutive layers; gaps yield unknown thickness. Non-increasing Z is unsupported (including sequential object layouts). Manual fixed-height calculation is opt-in only when no events exist. Nominal Z is not physical nozzle Z. No comment-only slicer import or dashboard integration yet. Tests added, CI not verified.
