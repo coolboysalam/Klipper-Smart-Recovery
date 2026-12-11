@@ -11,4 +11,4 @@
 All milestones are planned, not implemented. / همه مراحل پیشنهادی و پیاده‌سازی نشده‌اند.
 
 ## Tracking architecture update / تغییر معماری
-Event-based macros are preferred; polling is optional fallback. Experimental macros committed; durable job identity bridge and validation pending. / ماکرو روش اصلی؛ اتصال هویت فایل و آزمون باقی مانده است.
+Event-based macros are the only automatic layer tracking method. No polling. Experimental macros committed; durable job identity bridge and validation pending. / فقط ثبت رویدادمحور؛ اتصال هویت فایل و آزمون باقی مانده است.
