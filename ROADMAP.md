@@ -9,3 +9,6 @@
 - [ ] M7: Offline bilingual UI, installation and release / رابط دوزبانه و انتشار
 
 All milestones are planned, not implemented. / همه مراحل پیشنهادی و پیاده‌سازی نشده‌اند.
+
+## Tracking architecture update / تغییر معماری
+Event-based macros are preferred; polling is optional fallback. Experimental macros committed; durable job identity bridge and validation pending. / ماکرو روش اصلی؛ اتصال هویت فایل و آزمون باقی مانده است.
