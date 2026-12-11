@@ -15,7 +15,7 @@ class Moonraker:
         return urlopen(Request(self.base + path, headers=self.headers), timeout=10)
 
     def status(self):
-        with self._get("/printer/objects/query?print_stats&virtual_sdcard&gcode_move") as response:
+        with self._get("/printer/objects/query?print_stats&virtual_sdcard&gcode_move&toolhead") as response:
             return json.load(response)["result"]["status"]
 
     def download(self, filename):
