@@ -17,6 +17,9 @@ def layer_view(analysis, layer, nozzle=None, selected_line=None, fraction=None):
     selected=False
     for m in analysis.moves:
         if m.layer!=layer: continue
+        if m.arc is not None:
+            skipped+=1
+            continue
         if any(v is None or not math.isfinite(v) for v in (*m.start,*m.end)):
             skipped+=1
             continue
