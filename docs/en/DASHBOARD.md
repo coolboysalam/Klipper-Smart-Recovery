@@ -1,0 +1,2 @@
+# Offline unified dashboard
+Open web/index.html in a browser. Import a non-executable manifest exported by recovery.manifest. Review identity, geometry, explicit settings and blockers; switch English/Persian layout. Z fields are local scratch inputs only; export preserves the imported manifest, not scratch values. Viewer opens separately and accepts layer JSON. No automatic discovery, live jog, history, profile persistence or execution yet. No network requests or polling. Imported data is structurally checked, not authenticated. Browser tests pending.
