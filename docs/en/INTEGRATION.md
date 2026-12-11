@@ -1,0 +1,2 @@
+# Local review integration
+Run from repository root: PYTHONPATH=src python -m recovery.api. Open http://127.0.0.1:8765/ on the host (or use an SSH local port forward). Set KSR_JOBS_DIR if needed. The dashboard requests discovery, path candidates and non-executable plans on demand. No polling, write endpoints or motion. Requires prepared identity and matching v2 macro state; normal start hook still missing. No public exposure or reverse proxy supported. Browser and live printer tests pending.
