@@ -18,6 +18,10 @@ class Moonraker:
         with self._get("/printer/objects/query?print_stats&virtual_sdcard&gcode_move&toolhead") as response:
             return json.load(response)["result"]["status"]
 
+    def recovery_status(self):
+        with self._get("/printer/objects/query?print_stats&virtual_sdcard&save_variables") as response:
+            return json.load(response)["result"]["status"]
+
     def download(self, filename):
         parts = filename.split("/")
         if any(p in ("", ".", "..") or "\\" in p for p in parts):
