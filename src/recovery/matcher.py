@@ -1,6 +1,8 @@
 """Offline XY projection onto candidate linear extrusion moves."""
 from dataclasses import dataclass
 import math
+from .arcs import project
+from .extruder import remaining
 
 @dataclass(frozen=True)
 class Candidate:
@@ -22,7 +24,6 @@ def candidates(analysis, x, y, layer, radius=0.5, z_tolerance=0.02):
     z=analysis.heights[layer]
     out=[]
     for m in analysis.moves:
-        if m.arc is not None: continue  # Arc matching not yet integrated.
         if m.layer != layer or m.extrusion is None or not math.isfinite(m.extrusion) or m.extrusion <= 0:
             continue
         if any(v is None or not math.isfinite(v) for v in (*m.start,*m.end)):
@@ -30,6 +31,16 @@ def candidates(analysis, x, y, layer, radius=0.5, z_tolerance=0.02):
         ax,ay,az=m.start
         bx,by,bz=m.end
         if max(abs(az-z),abs(bz-z)) > z_tolerance:
+            continue
+        if m.arc is not None:
+            # At the center every arc point is equally distant: refuse selection.
+            if math.dist((x,y),m.arc.center)<=1e-12:
+                if m.arc.radius<=radius:
+                    raise ValueError("Ambiguous arc center")
+                continue
+            for t,(px,py),distance in project(m.arc,x,y):
+                if distance<=radius:
+                    out.append(Candidate(m.line,layer,px,py,distance,t,m.arc.length,remaining(m.extrusion,t),m.end))
             continue
         dx,dy=bx-ax,by-ay
         length=math.hypot(dx,dy)
@@ -39,7 +50,7 @@ def candidates(analysis, x, y, layer, radius=0.5, z_tolerance=0.02):
         px,py=ax+t*dx,ay+t*dy
         distance=math.hypot(x-px,y-py)
         if distance <= radius:
-            out.append(Candidate(m.line,layer,px,py,distance,t,length,m.extrusion*(1-t),m.end))
+            out.append(Candidate(m.line,layer,px,py,distance,t,length,remaining(m.extrusion,t),m.end))
     return sorted(out,key=lambda c:(c.distance,c.line))
 
 def ambiguous(matches, tolerance=0.05):
