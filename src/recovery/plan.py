@@ -6,6 +6,8 @@ import math
 from .parser import analyze
 from .matcher import candidates, adjust_within_segment
 from .state import before_line
+from .extruder import remaining as remaining_extrusion
+from .modal import snapshot
 
 @dataclass(frozen=True)
 class RecoveryPlan:
@@ -44,8 +46,8 @@ def build_plan(data, identity, layer, x, y, selected_line, overlap_mm=0.0):
     c=selected[0]
     m=next(m for m in analysis.moves if m.line==c.line)
     t=adjust_within_segment(c,overlap_mm)
-    xy=tuple(a+(b-a)*t for a,b in zip(m.start[:2],m.end[:2]))
-    remaining=m.extrusion*(1-t)
+    xy=m.arc.point(t) if m.arc is not None else tuple(a+(b-a)*t for a,b in zip(m.start[:2],m.end[:2]))
+    remaining=remaining_extrusion(m.extrusion,t)
     if not all(math.isfinite(v) for v in (*xy,remaining)):
         raise ValueError("Invalid computed geometry")
     state=before_line(text,c.line)
@@ -56,4 +58,4 @@ def build_plan(data, identity, layer, x, y, selected_line, overlap_mm=0.0):
     if state.warnings: blockers.append("STATE_WARNINGS")
     return RecoveryPlan(identity.job_id,identity.filename,digest,layer,c.line,
         analysis.heights[layer],xy,m.end,t,remaining,overlap_mm,
-        state.values,tuple(blockers))
+        {**state.values, "extrusion_snapshot":snapshot(text,analysis,c.line)},tuple(blockers))
