@@ -1,0 +1,6 @@
+{
+  "title": "Klipper Smart Recovery",
+  "capture": "Capture recovery point",
+  "actualZ": "Verify physical Z",
+  "resume": "Confirm resume"
+}
