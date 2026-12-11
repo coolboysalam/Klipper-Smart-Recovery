@@ -22,6 +22,7 @@ def candidates(analysis, x, y, layer, radius=0.5, z_tolerance=0.02):
     z=analysis.heights[layer]
     out=[]
     for m in analysis.moves:
+        if m.arc is not None: continue  # Arc matching not yet integrated.
         if m.layer != layer or m.extrusion is None or not math.isfinite(m.extrusion) or m.extrusion <= 0:
             continue
         if any(v is None or not math.isfinite(v) for v in (*m.start,*m.end)):
