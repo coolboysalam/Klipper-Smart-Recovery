@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klipper Smart Recovery — Layer Viewer</title>
+<style>body{font:15px system-ui;background:#17212b;color:#eee;margin:20px}button,input,select{font:inherit;margin:5px}canvas{width:100%;height:65vh;background:#101820;border:1px solid #536474;touch-action:none}pre{white-space:pre-wrap}label{display:inline-block}</style>
+<h1 id="heading">Layer viewer</h1><select id="lang"><option value="en">English</option><option value="fa">فارسی</option></select>
+<label id="fileLabel" for="file">Layer JSON</label><input id="file" type="file" accept=".json">
+<label><input id="travel" type="checkbox" checked><span id="travelLabel">Travel</span></label>
+<button id="plus">+</button><button id="minus">−</button><button id="reset">Reset</button>
+<p id="legend">Blue: extrusion · Gray: travel · Green: assumed before · Orange: after · Yellow: nozzle</p>
+<canvas id="canvas"></canvas><pre id="info"></pre>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), c=$("canvas"), ctx=c.getContext("2d");
+let data=null, zoom=1, pan=[0,0], drag=null, moved=false, transform=null;
+const words={en:["Layer viewer","Layer JSON","Travel","Reset","Blue: extrusion · Gray: travel · Green: assumed before · Orange: after · Yellow: nozzle","Invalid layer data","Preview only; no printer connection"],fa:["نمایش لایه","فایل JSON لایه","حرکت بدون چاپ","بازنشانی","آبی: اکستروژن · خاکستری: حرکت · سبز: مسیر طی‌شده فرضی · نارنجی: باقی‌مانده · زرد: نازل","داده لایه نامعتبر","فقط پیش‌نمایش؛ بدون اتصال به پرینتر"]};
+function tr(){return words[$("lang").value]}
+$("lang").onchange=()=>{document.documentElement.lang=$("lang").value;document.documentElement.dir=$("lang").value==="fa"?"rtl":"ltr";["heading","fileLabel","travelLabel","reset","legend"].forEach((id,i)=>$(id).textContent=tr()[i]);draw()};
+function point(p){return Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)}
+function draw(){
+ c.width=Math.max(1,c.clientWidth*devicePixelRatio);c.height=Math.max(1,c.clientHeight*devicePixelRatio);
+ ctx.clearRect(0,0,c.width,c.height);if(!data)return;
+ let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+ for(const p of data.segments.flatMap(s=>[s.start,s.end]).concat(data.nozzle?[data.nozzle]:[])){minX=Math.min(minX,p[0]);minY=Math.min(minY,p[1]);maxX=Math.max(maxX,p[0]);maxY=Math.max(maxY,p[1])}
+ if(!Number.isFinite(minX))return;
+ const scale=Math.min(c.width/Math.max(1,maxX-minX),c.height/Math.max(1,maxY-minY))*.85*zoom;
+ transform=p=>[c.width/2+(p[0]-(minX+maxX)/2)*scale+pan[0],c.height/2-(p[1]-(minY+maxY)/2)*scale+pan[1]];
+ for(const s of data.segments){if(s.kind==="travel"&&!$("travel").checked)continue;const a=transform(s.start),b=transform(s.end);ctx.strokeStyle=s.kind==="travel"?"#778899":s.kind==="unknown"?"#bbaaff":s.phase==="assumed_before"?"#42c786":s.phase==="after"?"#f59e42":"#59a9ff";ctx.lineWidth=(s.kind==="travel"?1:2)*devicePixelRatio;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
+ if(data.nozzle){const [x,y]=transform(data.nozzle);ctx.strokeStyle="#ffe066";ctx.beginPath();ctx.moveTo(x-12,y);ctx.lineTo(x+12,y);ctx.moveTo(x,y-12);ctx.lineTo(x,y+12);ctx.stroke()}
+ $("info").textContent=tr()[6]+"\nLayer index: "+data.layer+" | Z: "+data.nominal_z+" mm\nSkipped: "+data.skipped+" | Warnings: "+data.warnings.length;
+}
+$("file").onchange=async()=>{try{const f=$("file").files[0];if(!f||f.size>32*1024*1024)throw Error();const d=JSON.parse(await f.text());if(!Array.isArray(d.segments)||d.segments.length>200000||!d.segments.every(s=>point(s.start)&&point(s.end)&&Number.isInteger(s.line))||!Array.isArray(d.warnings)||!Number.isFinite(d.nominal_z)||!Number.isInteger(d.layer)||(d.nozzle!=null&&!point(d.nozzle)))throw Error();data=d;zoom=1;pan=[0,0];draw()}catch{data=null;transform=null;draw();$("info").textContent=tr()[5]}};
+$("plus").onclick=()=>{zoom=Math.min(64,zoom*1.25);draw()};$("minus").onclick=()=>{zoom=Math.max(.1,zoom/1.25);draw()};$("reset").onclick=()=>{zoom=1;pan=[0,0];draw()};$("travel").onchange=draw;
+c.onpointerdown=e=>{drag=[e.clientX,e.clientY];moved=false;c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(dx||dy)moved=true;pan[0]+=dx*devicePixelRatio;pan[1]+=dy*devicePixelRatio;drag=[e.clientX,e.clientY];draw()};
+c.onpointercancel=()=>{drag=null};
+c.onpointerup=e=>{drag=null;if(moved||!data||!transform)return;const r=c.getBoundingClientRect(),p=[(e.clientX-r.left)*devicePixelRatio,(e.clientY-r.top)*devicePixelRatio];let best=Infinity, hits=[];for(const s of data.segments){if(s.kind!=="extrusion")continue;const a=transform(s.start),b=transform(s.end),dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;if(!l)continue;const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l)),dist=Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);if(dist<best)best=dist;if(dist<=12*devicePixelRatio)hits.push({line:s.line,distance:dist})}if(best<=12*devicePixelRatio)$("info").textContent=tr()[6]+"\nCandidate source lines: "+[...new Set(hits.sort((a,b)=>a.distance-b.distance).map(h=>h.line))].join(", ")};
+window.addEventListener("resize",draw);
+</script></html>
